@@ -64,6 +64,7 @@ func (c *pathCollector) logRecords(t *testing.T) []*logRecordView {
 						out = append(out, &logRecordView{
 							body:    lr.GetBody().GetStringValue(),
 							traceID: lr.GetTraceId(),
+							spanID:  lr.GetSpanId(),
 							attrs:   map[string]string{},
 							sevText: lr.GetSeverityText(),
 						})
@@ -82,6 +83,7 @@ type logRecordView struct {
 	body    string
 	sevText string
 	traceID []byte
+	spanID  []byte
 	attrs   map[string]string
 }
 

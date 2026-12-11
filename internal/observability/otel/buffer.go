@@ -31,8 +31,7 @@ func NewBufferWithContext(ctx context.Context, emitter *Emitter) *Buffer {
 		traceID: generateTraceID(),
 	}
 	if ctx != nil {
-		sc := oteltrace.SpanContextFromContext(ctx)
-		if sc.IsValid() {
+		if sc := oteltrace.SpanContextFromContext(ctx); sc.HasTraceID() {
 			b.traceID = sc.TraceID()
 			if sc.HasSpanID() {
 				b.parentSpanID = sc.SpanID()
@@ -76,6 +75,6 @@ func (b *Buffer) Flush() {
 		b.emitter.Enqueue(spanToProto(s, b.traceID, b.parentSpanID))
 	}
 	for _, r := range pendingLogs {
-		b.emitter.EnqueueLog(logRecordToProto(r, b.traceID))
+		b.emitter.EnqueueLog(logRecordToProto(r, b.traceID, b.parentSpanID))
 	}
 }

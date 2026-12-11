@@ -21,8 +21,11 @@ func severityText(s telemetry.Severity) string {
 	return "INFO"
 }
 
-func logRecordToProto(r telemetry.LogRecord, traceID [16]byte) *logsv1.LogRecord {
+func logRecordToProto(r telemetry.LogRecord, traceID [16]byte, parentSpanID [8]byte) *logsv1.LogRecord {
 	spanID := generateSpanID()
+	if parentSpanID != [8]byte{} {
+		spanID = parentSpanID
+	}
 	ts := uint64(r.Time.UnixNano())
 	return &logsv1.LogRecord{
 		TimeUnixNano:         ts,
