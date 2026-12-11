@@ -21,3 +21,23 @@ func delegatedSessionModelScoped(ctx context.Context) bool {
 func serverSideFallbackEnabled(ctx context.Context, configured bool) bool {
 	return configured && !delegatedSessionModelScoped(ctx)
 }
+
+// scopedDelegatedModelSet returns the effective model restriction for a
+// model-scoped delegated session: the subset middleware injected for the
+// request when present, otherwise the token's signed model list. Callers use
+// it where the request subset would otherwise be ignored (dedicated serving
+// policy plans), so enforcement never depends on the subset alone.
+func scopedDelegatedModelSet(ctx context.Context) map[string]struct{} {
+	if subset := requestAllowedModelSet(ctx); subset != nil {
+		return subset
+	}
+	session := auth.DelegatedSessionFrom(ctx)
+	if session == nil {
+		return nil
+	}
+	out := make(map[string]struct{}, len(session.AllowedModels))
+	for _, model := range session.AllowedModels {
+		out[model] = struct{}{}
+	}
+	return out
+}

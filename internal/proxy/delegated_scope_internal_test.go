@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"weave-os/router/internal/auth"
+	"weave-os/router/internal/requestcontext"
+	"weave-os/router/internal/subscriptions/entitlement"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -62,4 +64,28 @@ func TestServerSideFallbackEnabled_SuppressedForScopedDelegatedSession(t *testin
 	assert.True(t, serverSideFallbackEnabled(context.Background(), true))
 	assert.False(t, serverSideFallbackEnabled(context.Background(), false))
 	assert.False(t, delegatedSessionModelScoped(context.Background()))
+}
+
+func TestAllowedModelsForRequest_ScopedDelegatedSessionOnDedicatedServingPolicy(t *testing.T) {
+	maxCtx := requestcontext.WithServingIdentity(context.Background(), requestcontext.ServingIdentity{Plan: string(entitlement.PlanMax)})
+	scoped := auth.WithDelegatedSession(maxCtx, &auth.DelegatedSession{
+		IssuerKeyID: "issuer-1", SessionID: "session-1", AllowedModels: []string{testSol, testTerra},
+	})
+
+	// The subset injected by middleware is honored even though the Max
+	// serving profile otherwise ignores request subsets.
+	assert.Equal(t, map[string]struct{}{testSol: {}},
+		allowedModelsForRequest(ctxWithRequestSubset(scoped, testSol)))
+
+	// Without an injected subset the restriction still applies: the token's
+	// signed list, never an unrestricted nil.
+	assert.Equal(t, map[string]struct{}{testSol: {}, testTerra: {}},
+		allowedModelsForRequest(scoped))
+
+	// An unscoped session on the same Max identity keeps the dedicated
+	// serving policy behavior: subsets stay ignored.
+	unscoped := auth.WithDelegatedSession(maxCtx, &auth.DelegatedSession{
+		IssuerKeyID: "issuer-1", SessionID: "session-1",
+	})
+	assert.Nil(t, allowedModelsForRequest(ctxWithRequestSubset(unscoped, testSol)))
 }

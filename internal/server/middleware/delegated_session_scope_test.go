@@ -10,6 +10,7 @@ import (
 	"weave-os/router/internal/proxy"
 	"weave-os/router/internal/requestcontext"
 	"weave-os/router/internal/server/middleware"
+	"weave-os/router/internal/subscriptions/entitlement"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -22,6 +23,11 @@ func scopedParser(raw string, installationAllowed, restrict []string, routeDecis
 
 func runDelegatedScope(t *testing.T, mw gin.HandlerFunc, installation *auth.Installation, session *auth.DelegatedSession, header string) (int, proxy.RequestAllowedModels, bool) {
 	t.Helper()
+	return runDelegatedScopeWithIdentity(t, mw, installation, session, header, nil)
+}
+
+func runDelegatedScopeWithIdentity(t *testing.T, mw gin.HandlerFunc, installation *auth.Installation, session *auth.DelegatedSession, header string, identity *requestcontext.ServingIdentity) (int, proxy.RequestAllowedModels, bool) {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.Use(func(c *gin.Context) {
@@ -31,6 +37,9 @@ func runDelegatedScope(t *testing.T, mw gin.HandlerFunc, installation *auth.Inst
 		ctx := c.Request.Context()
 		if session != nil {
 			ctx = auth.WithDelegatedSession(ctx, session)
+		}
+		if identity != nil {
+			ctx = requestcontext.WithServingIdentity(ctx, *identity)
 		}
 		c.Request = c.Request.WithContext(ctx)
 		c.Next()
@@ -111,4 +120,18 @@ func TestRejectDelegatedSessionModelScope_UnscopedTokenPasses(t *testing.T) {
 		&auth.Installation{}, &auth.DelegatedSession{IssuerKeyID: "issuer-1", SessionID: "session-1"}, "")
 	require.Equal(t, http.StatusOK, status)
 	assert.False(t, ok)
+}
+
+func TestDelegatedSessionModelScope_DedicatedServingPolicyIgnoresInstallationAllowlist(t *testing.T) {
+	// On a managed Max installation the installation allowlist field is not
+	// consulted (the serving profile governs model access), so a token whose
+	// models are disjoint from that field must still be admitted with its
+	// signed list as the subset.
+	maxIdentity := &requestcontext.ServingIdentity{Plan: string(entitlement.PlanMax)}
+	status, got, ok := runDelegatedScopeWithIdentity(t, middleware.WithDelegatedSessionModelScope(scopedParser),
+		&auth.Installation{AllowedModels: []string{"claude-opus-5"}},
+		scopedSession("gpt-5.6-sol", "gpt-6.1-terra"), "", maxIdentity)
+	require.Equal(t, http.StatusOK, status)
+	require.True(t, ok)
+	assert.Equal(t, []string{"gpt-5.6-sol", "gpt-6.1-terra"}, got.Effective)
 }

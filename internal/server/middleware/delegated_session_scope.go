@@ -9,6 +9,7 @@ import (
 	"weave-os/router/internal/credentials"
 	"weave-os/router/internal/observability"
 	"weave-os/router/internal/requestcontext"
+	"weave-os/router/internal/subscriptions/entitlement"
 
 	"github.com/gin-gonic/gin"
 )
@@ -22,7 +23,9 @@ type ScopedAllowedModelsParser func(raw string, installationAllowed, restrict []
 // WithDelegatedSessionModelScope enforces a model-scoped delegated session
 // token on POST /v1/responses: the resulting subset is the intersection of
 // the token list, the installation allowlist, and any allowed-models header
-// on the request. Deploy it after WithAuth (and after
+// on the request. On dedicated-serving-policy plans the installation
+// allowlist is skipped (the serving profile governs access there), matching
+// candidate generation. Deploy it after WithAuth (and after
 // WithAllowedModelsOverride) on the responses route only; every other
 // model-serving endpoint must use RejectDelegatedSessionModelScope instead.
 func WithDelegatedSessionModelScope(parse ScopedAllowedModelsParser) gin.HandlerFunc {
@@ -43,7 +46,16 @@ func WithDelegatedSessionModelScope(parse ScopedAllowedModelsParser) gin.Handler
 		if raw == "" {
 			raw = strings.Join(session.AllowedModels, ",")
 		}
-		subset, err := parse(raw, installation.AllowedModels, session.AllowedModels, installation.RouteDecisionModelAliases, credentials.GatewayModelAliasMaps(credentials.ExternalKeysFromContext(ctx)))
+		// Dedicated-serving-policy (managed Max) installations do not consult
+		// the installation allowlist; only the token list (and any header)
+		// bound the subset there.
+		var installationAllowed []string
+		identity, managed := requestcontext.ServingIdentityFromContext(ctx)
+		dedicatedServing := managed && entitlement.PlanHasServingProfile(entitlement.Plan(identity.Plan))
+		if !dedicatedServing {
+			installationAllowed = installation.AllowedModels
+		}
+		subset, err := parse(raw, installationAllowed, session.AllowedModels, installation.RouteDecisionModelAliases, credentials.GatewayModelAliasMaps(credentials.ExternalKeysFromContext(ctx)))
 		if err != nil {
 			observability.FromGin(c).Warn("Model-scoped delegated session rejected", "installation_id", installation.ID, "err", err)
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "delegated_session_allowed_models_invalid", "message": err.Error()})
