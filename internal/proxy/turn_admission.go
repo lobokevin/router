@@ -20,7 +20,7 @@ type turnAdmissionServices interface {
 	checkUserMonthlySpendLimit(ctx context.Context, headers http.Header, routePath string) (context.Context, error)
 	withUsageObserver(ctx context.Context, headers http.Header) context.Context
 	withRateLimitTurn(ctx context.Context) (context.Context, *dispatch.ThrottleLedger)
-	newTelemetryRecorder() telemetry.Recorder
+	newTelemetryRecorder(ctx context.Context) telemetry.Recorder
 }
 
 var _ turnAdmissionServices = (*Service)(nil)
@@ -55,5 +55,5 @@ func admitTurn(ctx context.Context, s turnAdmissionServices, clock auth.Clock, r
 	ctx = requestcontext.WithTurnFailures(ctx)
 	ctx, rateLimit := s.withRateLimitTurn(ctx)
 	turn := admittedTurn{rateLimit: rateLimit, start: clock.Now(), facts: credentials.RequestFactsFrom(ctx, r.Header)}
-	return telemetry.WithRecorder(ctx, s.newTelemetryRecorder()), turn, nil
+	return telemetry.WithRecorder(ctx, s.newTelemetryRecorder(ctx)), turn, nil
 }

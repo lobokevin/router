@@ -184,7 +184,7 @@ func routeTurnDecision(ctx context.Context, s *Service, endpoint router.Translat
 		decision.Effort = messagesWireEffort(caps, s.resolveEffort(ctx, decision, caps, false).Sent)
 		return router.RouteResult{Decision: decision}, nil
 	}
-	ctx = telemetry.WithRecorder(ctx, s.newTelemetryRecorder())
+	ctx = telemetry.WithRecorder(ctx, s.newTelemetryRecorder(ctx))
 	facts := credentials.RequestFactsFrom(ctx, headers)
 	turn := turnRequest{Strategy: strategy, APIKeyID: facts.APIKeyID, InstallationID: facts.InstallationID}
 	if ctx, req.ForceModel, err = (routeChatCommands{s: s, surface: routeSurfaceProvider(endpoint)}).apply(ctx, env, headers, strategy, facts.APIKeyID, turn.InstallationID, routeModels); err != nil {

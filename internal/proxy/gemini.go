@@ -51,7 +51,7 @@ func (s *Service) ProxyGeminiGenerateContent(ctx context.Context, body []byte, w
 	log := observability.FromContext(ctx)
 	requestStart := s.clock.Now()
 	facts := credentials.RequestFactsFrom(ctx, r.Header)
-	ctx = telemetry.WithRecorder(ctx, s.newTelemetryRecorder())
+	ctx = telemetry.WithRecorder(ctx, s.newTelemetryRecorder(ctx))
 
 	env, body, parseErr := s.ingress.Gemini.Parse(ctx, body)
 	if parseErr != nil {

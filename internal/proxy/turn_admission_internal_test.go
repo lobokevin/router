@@ -46,7 +46,7 @@ func (f *fakeTurnAdmission) withRateLimitTurn(ctx context.Context) (context.Cont
 	return ctx, nil
 }
 
-func (f *fakeTurnAdmission) newTelemetryRecorder() telemetry.Recorder {
+func (f *fakeTurnAdmission) newTelemetryRecorder(_ context.Context) telemetry.Recorder {
 	f.opened = append(f.opened, "telemetry")
 	return nil
 }

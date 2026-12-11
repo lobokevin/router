@@ -94,7 +94,7 @@ func (l *Links) emitFeedbackSpan(ctx context.Context, p SubmitFeedbackParams) {
 	if p.RouterUserID != "" {
 		b = b.String("router_user_id", p.RouterUserID)
 	}
-	ctx = telemetry.WithRecorder(context.WithoutCancel(ctx), l.emitter.NewRecorder())
+	ctx = telemetry.WithRecorder(context.WithoutCancel(ctx), l.emitter.NewRecorder(context.WithoutCancel(ctx)))
 	telemetry.Record(ctx, telemetry.Span{Name: routerFeedbackSpanName, Start: now, End: now, Attrs: b.Build()})
 	telemetry.Flush(ctx)
 }

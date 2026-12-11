@@ -29,7 +29,7 @@ type capturingTelemetryEmitter struct {
 	recorder *capturingTelemetryRecorder
 }
 
-func (e *capturingTelemetryEmitter) NewRecorder() telemetry.Recorder {
+func (e *capturingTelemetryEmitter) NewRecorder(context.Context) telemetry.Recorder {
 	return e.recorder
 }
 

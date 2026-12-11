@@ -106,11 +106,11 @@ func (e *Emitter) NewBuffer() *Buffer {
 	return NewBuffer(e)
 }
 
-func (e *Emitter) NewRecorder() telemetry.Recorder {
+func (e *Emitter) NewRecorder(ctx context.Context) telemetry.Recorder {
 	if e == nil {
 		return nil
 	}
-	return NewBuffer(e)
+	return NewBufferWithContext(ctx, e)
 }
 
 func (e *Emitter) NewUsageExtractor(inner http.ResponseWriter, provider string) (*telemetry.UsageExtractor, http.ResponseWriter) {

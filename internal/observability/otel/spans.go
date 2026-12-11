@@ -22,9 +22,9 @@ func generateSpanID() [8]byte {
 	return id
 }
 
-func spanToProto(s telemetry.Span, traceID [16]byte) *tracev1.Span {
+func spanToProto(s telemetry.Span, traceID [16]byte, parentSpanID [8]byte) *tracev1.Span {
 	spanID := generateSpanID()
-	return &tracev1.Span{
+	span := &tracev1.Span{
 		TraceId:           traceID[:],
 		SpanId:            spanID[:],
 		Name:              s.Name,
@@ -33,6 +33,10 @@ func spanToProto(s telemetry.Span, traceID [16]byte) *tracev1.Span {
 		Attributes:        attrsToProto(s.Attrs),
 		Kind:              tracev1.Span_SPAN_KIND_INTERNAL,
 	}
+	if parentSpanID != [8]byte{} {
+		span.ParentSpanId = parentSpanID[:]
+	}
+	return span
 }
 
 func buildResource(serviceName string, extraAttrs map[string]string) *resourcev1.Resource {

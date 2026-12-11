@@ -27,7 +27,7 @@ type captureSpanEmitter struct {
 	spans []telemetry.Span
 }
 
-func (e *captureSpanEmitter) NewRecorder() telemetry.Recorder {
+func (e *captureSpanEmitter) NewRecorder(context.Context) telemetry.Recorder {
 	return &captureSpanRecorder{emitter: e}
 }
 

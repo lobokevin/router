@@ -25,7 +25,7 @@ import (
 
 type usageProjectionEmitter struct{}
 
-func (usageProjectionEmitter) NewRecorder() telemetry.Recorder {
+func (usageProjectionEmitter) NewRecorder(context.Context) telemetry.Recorder {
 	return nil
 }
 

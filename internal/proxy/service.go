@@ -723,11 +723,11 @@ func rememberGatewayLacksModel(ctx context.Context, engine *dispatch.Engine, pro
 	engine.RememberGatewayLacksModel(key)
 }
 
-func (s *Service) newTelemetryRecorder() telemetry.Recorder {
+func (s *Service) newTelemetryRecorder(ctx context.Context) telemetry.Recorder {
 	if s.turnTelemetry.emitter == nil {
 		return nil
 	}
-	return s.turnTelemetry.emitter.NewRecorder()
+	return s.turnTelemetry.emitter.NewRecorder(ctx)
 }
 
 var ErrProviderNotConfigured = dispatch.ErrProviderNotConfigured
