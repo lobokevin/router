@@ -383,6 +383,12 @@ func installationSubscriptionModelsWhenInactiveFromContext(ctx context.Context) 
 
 func allowedModelsForRequest(ctx context.Context) map[string]struct{} {
 	if planHasDedicatedServingPolicy(ctx) && !subscriptionStateModelsEnabled(ctx) {
+		// The serving profile governs model access here and request subsets
+		// are ignored — except for a model-scoped delegated session, whose
+		// signed list must always bind.
+		if delegatedSessionModelScoped(ctx) {
+			return scopedDelegatedModelSet(ctx)
+		}
 		return nil
 	}
 	return candidates.IntersectAllowed(installationAllowedModelSet(ctx), requestAllowedModelSet(ctx))
